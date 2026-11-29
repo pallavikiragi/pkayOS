@@ -2,6 +2,7 @@ import type { FolderId, FolderMeta, Project, MenuItem } from '../types';
 import { AIRPORT_CYBERCULTURE_CONTENT } from './projects/airport-cyberculture';
 import { ORANGE_BUSINESS_CONTENT } from './projects/orange-business';
 import { DELOITTE_CONTENT } from './projects/deloitte';
+import airportCardImage from '../assets/projects/cyberculture-airports-card.png';
 
 export const DESIGN_MENU_ITEMS: MenuItem[] = [
   { label: 'PALLAVI OS', isBold: true },
@@ -345,6 +346,11 @@ export const PROJECTS: Project[] = [
     role: 'Creative technologist · designer',
     tools: ['TouchDesigner', 'Ableton', 'Projection mapping'],
     outcomes: ['Site-specific narrative across 3 zones'],
+    cardTitle: 'Cyberculture in Airports',
+    cardImage: airportCardImage,
+    cardDescription:
+      'This study aimed to merge new media creation with prototyping tools to develop micro-outputs addressing common airport challenges',
+    cardTags: ['Multimedia', 'Data Visualisation', 'XR', 'UX study'],
     image:
       'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&q=80',
     sections: AIRPORT_CYBERCULTURE_CONTENT,

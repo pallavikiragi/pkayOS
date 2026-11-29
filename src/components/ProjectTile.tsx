@@ -29,36 +29,37 @@ export function ProjectTile({
       <div className="project-card__tile">
         <div
           className="project-card__visual"
-          style={{ backgroundImage: `url(${project.image})` }}
+          style={{ backgroundImage: `url(${project.cardImage ?? project.image})` }}
         >
           <div className="project-card__scrim" aria-hidden />
-          <div className="project-card__meta-badges">
-            <span className="project-card__badge project-card__badge--year">
-              {project.year}
-            </span>
-            {project.tags[0] && (
-              <span className="project-card__badge project-card__badge--tag">
-                {project.tags[0]}
-              </span>
-            )}
+          <div className="project-card__content">
+            <h3 className="project-card__title">
+              {project.cardTitle ?? toTitleCase(project.title)}
+            </h3>
+            <p className="project-card__excerpt">
+              {truncateText(
+                project.cardDescription ?? project.summary,
+                excerptLength,
+              )}
+            </p>
+            <p className="project-card__tags">
+              {project.cardTags?.join(', ') ?? formatTagList(project.tags)}
+            </p>
           </div>
-          <h3 className="project-card__title">{toTitleCase(project.title)}</h3>
-          <p className="project-card__excerpt">
-            {truncateText(project.summary, excerptLength)}
-          </p>
           <Button
             compact
             showArrow
+            variant="blue"
             className="project-card__open"
             onClick={(e) => {
               e.stopPropagation();
               onOpen(project.id);
             }}
+            aria-label={`Open ${project.cardTitle ?? toTitleCase(project.title)}`}
           >
             OPEN
           </Button>
         </div>
-        <p className="project-card__tags-line">{formatTagList(project.tags)}</p>
       </div>
     </li>
   );

@@ -46,6 +46,10 @@ export interface Project {
   tools: string[];
   outcomes: string[];
   image: string;
+  cardTitle?: string;
+  cardImage?: string;
+  cardDescription?: string;
+  cardTags?: string[];
   sections?: CaseStudySection[];
 }
 

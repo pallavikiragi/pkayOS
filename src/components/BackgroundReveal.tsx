@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import backgroundImage1 from '../assets/halftone-background.png';
-import backgroundImage2 from '../assets/halftone-background-2.png';
+import backgroundImage from '../assets/halftone-background.png';
 
 function getDotNoise(x: number, y: number, salt: number) {
   let value = Math.imul(x ^ salt, 0x45d9f3b);
@@ -25,9 +24,7 @@ interface HalftoneDot {
   originY: number;
   gridX: number;
   gridY: number;
-  base1: number;
-  base2: number;
-  morphOffset: number;
+  base: number;
   pulsePhase: number;
   pulseSpeed: number;
   secondaryPhase: number;
@@ -48,55 +45,21 @@ const FONT_SMALL = '600 8px "IBM Plex Mono", "Courier New", monospace';
 const FONT_MEDIUM = '600 9.5px "IBM Plex Mono", "Courier New", monospace';
 const FONT_LARGE = '600 11.5px "IBM Plex Mono", "Courier New", monospace';
 
-const HOLD_SECONDS = 7;
-const TRANSITION_SECONDS = 2.2;
-const MORPH_WINDOW = 0.55;
 const MAX_BASE_DOT_RADIUS = 3.2;
 const MAX_RENDER_DOT_RADIUS = 4.8;
-
-function smoothstep(t: number): number {
-  const clamped = Math.max(0, Math.min(1, t));
-  return clamped * clamped * (3 - 2 * clamped);
-}
-
-/**
- * Returns a cyclic [0, 1] blend factor that holds each background in place
- * before smoothly morphing to the other.
- */
-function getBackgroundBlend(time: number, canCycle: boolean): number {
-  if (!canCycle) return 0;
-
-  const halfCycle = HOLD_SECONDS + TRANSITION_SECONDS;
-  const fullCycle = halfCycle * 2;
-  const phase = time % fullCycle;
-
-  if (phase < HOLD_SECONDS) return 0;
-  if (phase < halfCycle) return (phase - HOLD_SECONDS) / TRANSITION_SECONDS;
-  if (phase < halfCycle + HOLD_SECONDS) return 1;
-  return 1 - (phase - (halfCycle + HOLD_SECONDS)) / TRANSITION_SECONDS;
-}
 
 function sampleImagePixels(
   image: HTMLImageElement,
   offscreen: HTMLCanvasElement,
   offscreenContext: CanvasRenderingContext2D,
-  fitMode: 'cover' | 'contain' = 'cover',
-  scaleFactor = 1,
 ): Uint8ClampedArray {
   offscreenContext.fillStyle = '#fff';
   offscreenContext.fillRect(0, 0, offscreen.width, offscreen.height);
 
-  const baseScale =
-    fitMode === 'contain'
-      ? Math.min(
-          offscreen.width / image.naturalWidth,
-          offscreen.height / image.naturalHeight,
-        )
-      : Math.max(
-          offscreen.width / image.naturalWidth,
-          offscreen.height / image.naturalHeight,
-        );
-  const scale = baseScale * scaleFactor;
+  const scale = Math.max(
+    offscreen.width / image.naturalWidth,
+    offscreen.height / image.naturalHeight,
+  );
   const imageWidth = image.naturalWidth * scale;
   const imageHeight = image.naturalHeight * scale;
   offscreenContext.drawImage(
@@ -151,8 +114,7 @@ export function BackgroundReveal() {
       return;
     }
 
-    const source1 = new Image();
-    const source2 = new Image();
+    const source = new Image();
     const offscreen = document.createElement('canvas');
     const offscreenContext = offscreen.getContext('2d', {
       willReadFrequently: true,
@@ -167,7 +129,6 @@ export function BackgroundReveal() {
     );
     const start = performance.now();
     let dots: HalftoneDot[] = [];
-    let hasSecondBg = false;
     let width = 0;
     let height = 0;
     let frameId = 0;
@@ -191,12 +152,6 @@ export function BackgroundReveal() {
       context.fillStyle = '#111';
       const time = (now - start) / 1000;
       const animTime = reducedMotion.matches ? 0 : time;
-      const blend = getBackgroundBlend(
-        animTime,
-        hasSecondBg && !reducedMotion.matches,
-      );
-      // Soften the denser second background while preserving the first background's look
-      const bgAlpha = 1 - blend * 0.42;
       asciiQueue.length = 0;
 
       // Clean up finished ripples
@@ -209,21 +164,7 @@ export function BackgroundReveal() {
 
       for (let i = 0; i < dots.length; i++) {
         const dot = dots[i];
-
-        if (blend === 0 && dot.base1 === 0) continue;
-        if (blend === 1 && dot.base2 === 0) continue;
-
-        let currentBase: number;
-        if (blend === 0) {
-          currentBase = dot.base1;
-        } else if (blend === 1) {
-          currentBase = dot.base2;
-        } else {
-          const localProgress = smoothstep(
-            (blend - dot.morphOffset) / MORPH_WINDOW,
-          );
-          currentBase = dot.base1 + (dot.base2 - dot.base1) * localProgress;
-        }
+        const currentBase = dot.base;
 
         if (currentBase < 0.08) continue;
 
@@ -334,7 +275,6 @@ export function BackgroundReveal() {
         }
       }
 
-      context.globalAlpha = bgAlpha;
       context.fill();
 
       // Render animated ASCII characters inside cursor hover sphere
@@ -349,7 +289,7 @@ export function BackgroundReveal() {
             context.font = item.font;
             activeFont = item.font;
           }
-          context.globalAlpha = item.alpha * bgAlpha;
+          context.globalAlpha = item.alpha;
           context.fillText(item.char, item.x, item.y);
         }
       }
@@ -362,7 +302,7 @@ export function BackgroundReveal() {
     };
 
     const setup = () => {
-      if (!source1.complete || source1.naturalWidth === 0) return;
+      if (!source.complete || source.naturalWidth === 0) return;
 
       const rect = canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
@@ -380,55 +320,30 @@ export function BackgroundReveal() {
         Math.round((offscreen.width * height) / width),
       );
 
-      const pixels1 = sampleImagePixels(
-        source1,
-        offscreen,
-        offscreenContext,
-        'cover',
-        1,
-      );
-      hasSecondBg = source2.complete && source2.naturalWidth > 0;
-      const pixels2 = hasSecondBg
-        ? sampleImagePixels(source2, offscreen, offscreenContext, 'contain', 0.8)
-        : null;
+      const pixels = sampleImagePixels(source, offscreen, offscreenContext);
 
       const spacing = 3;
-      const maxGridX = Math.max(1, Math.round(offscreen.width / spacing));
       dots = [];
 
       for (let y = 0; y < offscreen.height; y += spacing) {
         for (let x = 0; x < offscreen.width; x += spacing) {
           const index = (y * offscreen.width + x) * 4;
-          const brightness1 =
-            (pixels1[index] + pixels1[index + 1] + pixels1[index + 2]) / 3;
-          const rawBase1 = (1 - brightness1 / 255) * MAX_BASE_DOT_RADIUS;
-          const base1 = rawBase1 >= 0.25 ? rawBase1 : 0;
+          const brightness =
+            (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3;
+          const rawBase = (1 - brightness / 255) * MAX_BASE_DOT_RADIUS;
+          const base = rawBase >= 0.25 ? rawBase : 0;
 
-          let base2 = 0;
-          if (pixels2) {
-            const brightness2 =
-              (pixels2[index] + pixels2[index + 1] + pixels2[index + 2]) / 3;
-            const rawBase2 = (1 - brightness2 / 255) * MAX_BASE_DOT_RADIUS;
-            base2 = rawBase2 >= 0.25 ? rawBase2 : 0;
-          }
-
-          // Retain cells that have graphic density in at least one background
-          if (base1 === 0 && base2 === 0) continue;
+          if (base === 0) continue;
 
           const gridX = Math.round(x / spacing);
           const gridY = Math.round(y / spacing);
-          // Stagger dot morph across a diagonal sweep + subtle noise so transitions dissolve organically
-          const morphOffset =
-            (gridX / maxGridX) * 0.27 + getDotNoise(x, y, 5) * 0.18;
 
           dots.push({
             originX: (x / offscreen.width) * width,
             originY: (y / offscreen.height) * height,
             gridX,
             gridY,
-            base1,
-            base2,
-            morphOffset,
+            base,
             pulsePhase: getDotNoise(x, y, 1) * Math.PI * 2,
             pulseSpeed: 0.45 + getDotNoise(x, y, 2) * 0.65,
             secondaryPhase: getDotNoise(x, y, 3) * Math.PI * 2,
@@ -493,16 +408,11 @@ export function BackgroundReveal() {
 
     const resizeObserver = new ResizeObserver(setup);
 
-    source1.onload = setup;
-    source1.onerror = () => {
+    source.onload = setup;
+    source.onerror = () => {
       console.error('Unable to load the halftone background source image.');
     };
-    source2.onload = setup;
-    source2.onerror = () => {
-      console.error('Unable to load the secondary halftone background image.');
-    };
-    source1.src = backgroundImage1;
-    source2.src = backgroundImage2;
+    source.src = backgroundImage;
     resizeObserver.observe(canvas);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pointermove', onPointerMove);
@@ -518,10 +428,8 @@ export function BackgroundReveal() {
       window.removeEventListener('pointerdown', onPointerDown, { capture: true });
       window.removeEventListener('pointerleave', onPointerLeave);
       reducedMotion.removeEventListener('change', setup);
-      source1.onload = null;
-      source1.onerror = null;
-      source2.onload = null;
-      source2.onerror = null;
+      source.onload = null;
+      source.onerror = null;
     };
   }, []);
 

@@ -32,6 +32,7 @@ export function ProjectTile({
           style={{ backgroundImage: `url(${project.cardImage ?? project.image})` }}
         >
           <div className="project-card__scrim" aria-hidden />
+          <span className="project-card__nda">NDA</span>
           <div className="project-card__content">
             <h3 className="project-card__title">
               {project.cardTitle ?? toTitleCase(project.title)}
@@ -46,6 +47,7 @@ export function ProjectTile({
               {project.cardTags?.join(', ') ?? formatTagList(project.tags)}
             </p>
           </div>
+          <span className="project-card__year">{project.year}</span>
           <Button
             compact
             showArrow
@@ -57,7 +59,7 @@ export function ProjectTile({
             }}
             aria-label={`Open ${project.cardTitle ?? toTitleCase(project.title)}`}
           >
-            OPEN
+            {''}
           </Button>
         </div>
       </div>

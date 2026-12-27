@@ -25,6 +25,11 @@ import type { FolderId, OSMode } from './types';
 function App() {
   const [mode, setMode] = useState<OSMode>('design');
   const [activePage, setActivePage] = useState<'home' | 'profile'>('home');
+  const [isProfileMinimized, setIsProfileMinimized] = useState(false);
+  const [isProfileMaximized, setIsProfileMaximized] = useState(true);
+  const [folderLayout, setFolderLayout] = useState<'floating' | 'window'>(
+    'floating',
+  );
   const {
     windows,
     openFolder,
@@ -78,16 +83,33 @@ function App() {
     [openPage],
   );
 
+  const showProfile = useCallback(() => {
+    setIsProfileMinimized(false);
+    setActivePage('profile');
+  }, []);
+
+  const closeProfile = useCallback(() => {
+    setIsProfileMinimized(false);
+    setActivePage('home');
+  }, []);
+
+  const minimizeProfile = useCallback(() => {
+    setIsProfileMinimized(true);
+    setActivePage('home');
+  }, []);
+
   return (
     <div className={`pkay-os ${mode === 'sound' ? 'pkay-os--sound' : ''}`}>
       <BackgroundReveal />
       <MenuBar
         mode={mode}
         activePage={activePage}
-        onOpenPage={handleOpenPage}
+        folderLayout={folderLayout}
         onToggleMode={toggleMode}
+        onFolderLayoutChange={setFolderLayout}
+        onOpenPage={handleOpenPage}
         onShowHome={() => setActivePage('home')}
-        onShowProfile={() => setActivePage('profile')}
+        onShowProfile={showProfile}
       />
 
       <main className="desktop">
@@ -95,6 +117,7 @@ function App() {
           <>
             <HomeScreen
               mode={mode}
+              folderLayout={folderLayout}
               onOpenFolder={handleOpenFolder}
               onOpenProject={openProject}
             />
@@ -168,19 +191,49 @@ function App() {
                   </OSWindow>
                 );
               })}
-              {windows.some((win) => win.isMinimized) && (
-                <div className="desktop__minimized-windows" aria-label="Minimized windows">
+              {(windows.some((win) => win.isMinimized) || isProfileMinimized) && (
+                <div className="desktop__minimized-windows" role="group" aria-label="Minimized windows dock">
                   {windows.filter((win) => win.isMinimized).map((win) => (
                     <button
                       key={win.id}
                       type="button"
+                      className="desktop__minimized-window"
                       onClick={() => restoreWindow(win.id)}
                       aria-label={`Restore ${win.title}`}
                       title={`Restore ${win.title}`}
                     >
-                      {win.title}
+                      <span className="desktop__minimized-window-preview" aria-hidden="true">
+                        <span className="desktop__minimized-window-titlebar">
+                          <span>{win.title}</span>
+                        </span>
+                        <span className="desktop__minimized-window-content">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </span>
                     </button>
                   ))}
+                  {isProfileMinimized && (
+                    <button
+                      type="button"
+                      className="desktop__minimized-window"
+                      onClick={showProfile}
+                      aria-label="Restore Profile"
+                      title="Restore Profile"
+                    >
+                      <span className="desktop__minimized-window-preview" aria-hidden="true">
+                        <span className="desktop__minimized-window-titlebar">
+                          <span>ABOUT.TXT</span>
+                        </span>
+                        <span className="desktop__minimized-window-content">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -199,7 +252,12 @@ function App() {
           </>
         ) : (
           <ProfilePage
-            onClose={() => setActivePage('home')}
+            onClose={closeProfile}
+            onMinimize={minimizeProfile}
+            onToggleMaximize={() =>
+              setIsProfileMaximized((maximized) => !maximized)
+            }
+            isMaximized={isProfileMaximized}
           />
         )}
       </main>

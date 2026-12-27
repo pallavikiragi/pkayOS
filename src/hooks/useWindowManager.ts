@@ -35,13 +35,16 @@ function createWindow(
   let defaultY: number;
 
   if (partial.kind === 'project') {
-    // Occupies 3/4 width and full height, centered horizontally, starts directly below menu bar
-    defaultX = Math.max(0, Math.round((window.innerWidth - size.width) / 2));
-    defaultY = 28;
+    defaultX = 0;
+    defaultY = 0;
   } else if (partial.kind === 'folder') {
-    // Match the reference grid popup size and center it in the viewport.
+    const { maxH } = getViewportBounds();
     defaultX = Math.max(0, Math.round((window.innerWidth - size.width) / 2));
-    defaultY = Math.max(28, Math.round(28 + (window.innerHeight - 28 - size.height) / 2));
+    defaultY = Math.max(0, Math.round((maxH - size.height) / 2));
+  } else if (partial.kind === 'archive') {
+    // Match ProfilePage's .desktop__profile padding (18px 24px 24px).
+    defaultX = 24;
+    defaultY = 18;
   } else {
     const next = nextPosition();
     defaultX = next.x;
@@ -94,7 +97,12 @@ export function useWindowManager() {
     (kind: WindowKind, archiveType?: OSWindow['archiveType']) => {
       const id = archiveType ? makeId(kind, archiveType) : makeId(kind, 'main');
       const titles: Record<string, string> = {
-        archive: archiveType === 'all' ? 'ALL_PROJECTS.INDEX' : archiveType === 'feature' ? 'FEATURED_WORK.INDEX' : 'STUDIO_WORK.INDEX',
+        archive:
+          archiveType === 'all'
+            ? 'ARCHIVE.INDEX'
+            : archiveType === 'feature'
+              ? 'FEATURED_WORK.INDEX'
+              : 'STUDIO_WORK.INDEX',
         experiments: 'EXPERIMENTS.GALLERY',
         collaborations: 'COLLABORATIONS.GALLERY',
         socials: 'SOCIALS.POPUP',

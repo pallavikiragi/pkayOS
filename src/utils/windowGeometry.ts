@@ -2,7 +2,7 @@ import type { WindowKind } from '../types';
 
 export type ResizeHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
-const MENU_BAR_HEIGHT = 28;
+const MENU_BAR_HEIGHT = 50;
 
 export function getViewportBounds() {
   return {
@@ -19,16 +19,19 @@ export function getDefaultSize(kind: WindowKind): { width: number; height: numbe
   switch (kind) {
     case 'project':
       return {
-        // Case study popup occupies 3/4 of the window length and full height
-        width: Math.min(window.innerWidth, Math.round(window.innerWidth * 0.75)),
-        height: window.innerHeight - MENU_BAR_HEIGHT,
+        width: maxW,
+        height: maxH,
       };
     case 'folder':
       return {
-        width: Math.min(820, Math.max(280, maxW - 24)),
-        height: Math.min(548, maxH),
+        width: Math.round(maxW * 0.75),
+        height: Math.round(maxH * 0.85),
       };
     case 'archive':
+      return {
+        width: Math.max(360, maxW - 48),
+        height: Math.max(280, maxH - 42),
+      };
     case 'experiments':
     case 'collaborations':
     case 'socials':
@@ -115,7 +118,7 @@ export function applyResize(
   }
 
   x = Math.max(0, Math.min(x, window.innerWidth - width));
-  y = Math.max(28, Math.min(y, window.innerHeight - height));
+  y = Math.max(0, Math.min(y, maxH - height));
 
   return { x, y, width, height };
 }

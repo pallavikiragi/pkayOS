@@ -6,7 +6,12 @@ import {
   type PointerEvent,
   type SetStateAction,
 } from 'react';
-import { DESIGN_FOLDERS, PROJECTS, SOUND_FOLDERS } from '../data/content';
+import {
+  DESIGN_FOLDERS,
+  PROJECTS,
+  SOUND_FOLDERS,
+  getProjectsByFolder,
+} from '../data/content';
 import type { FolderId, FolderMeta, OSMode } from '../types';
 import { ReleaseNotesContent } from './ReleaseNotesContent';
 import { Button } from './Button';
@@ -17,6 +22,12 @@ import designIndustrial from '../assets/portfolio-icons/light/industrial.svg';
 import designInteractive from '../assets/portfolio-icons/light/interactive.svg';
 import designPortal from '../assets/portfolio-icons/light/portal.svg';
 import designUx from '../assets/portfolio-icons/light/ux.svg';
+import windowFolderShape from '../assets/portfolio-icons/window/folder-shape.svg';
+import windowInteractiveGlyph from '../assets/portfolio-icons/window/interactive-glyph.svg';
+import windowIndustrialGlyph from '../assets/portfolio-icons/window/industrial-glyph.png';
+import windowUxGlyph from '../assets/portfolio-icons/window/ux-glyph.png';
+import windowGraphicsGlyph from '../assets/portfolio-icons/window/graphics-glyph.png';
+import windowAiGlyph from '../assets/portfolio-icons/window/ai-glyph.png';
 import musicAlbum from '../assets/portfolio-icons/dark/album.svg';
 import musicDemo from '../assets/portfolio-icons/dark/demo.svg';
 import musicPortal from '../assets/portfolio-icons/dark/portal.svg';
@@ -28,6 +39,7 @@ import highlightNoiseInflation from '../assets/homepage/highlight-noise-inflatio
 
 interface HomeScreenProps {
   mode: OSMode;
+  folderLayout: FolderLayout;
   onOpenFolder: (folderId: FolderId) => void;
   onOpenProject: (projectId: string) => void;
 }
@@ -40,6 +52,54 @@ const DESIGN_FOLDER_ORDER: FolderId[] = [
   'information-graphics',
   'experiments',
 ];
+
+const DESIGN_WINDOW_FOLDER_ORDER: FolderId[] = [
+  'emerging-media',
+  'spatial-design',
+  'digital-interfaces',
+  'information-graphics',
+  'experiments',
+];
+
+const WINDOW_FOLDER_LABELS: Partial<Record<FolderId, string>> = {
+  'emerging-media': 'Interactive & Emerging Media',
+  'spatial-design': 'Industrial & Spatial Design',
+  'digital-interfaces': 'UX & Digital Strategy',
+  'information-graphics': 'Information Graphics',
+  experiments: 'AI Experiments',
+};
+
+const WINDOW_FOLDER_GLYPHS: Partial<
+  Record<FolderId, { src: string; width: number; height: number }>
+> = {
+  'emerging-media': {
+    src: windowInteractiveGlyph,
+    width: 50,
+    height: 47,
+  },
+  'spatial-design': {
+    src: windowIndustrialGlyph,
+    width: 54,
+    height: 48,
+  },
+  'digital-interfaces': {
+    src: windowUxGlyph,
+    width: 62,
+    height: 44,
+  },
+  'information-graphics': {
+    src: windowGraphicsGlyph,
+    width: 50,
+    height: 50,
+  },
+  experiments: {
+    src: windowAiGlyph,
+    width: 64,
+    height: 50,
+  },
+};
+
+type FolderLayout = 'floating' | 'window';
 
 const DESIGN_FOLDER_ART: Partial<Record<FolderId, string>> = {
   'emerging-media': designInteractive,
@@ -94,9 +154,9 @@ const PROJECT_HIGHLIGHTS = [
 
 const DESIGN_TITLE_PREFIX = 'Design';
 const DESIGN_TITLE_SUFFIXES = [
-  'ing New Ways of Being',
+  'ing New Ways\nof Being',
   'ing the Space\ninbetween',
-  ' to Choreographing Interactions',
+  ' to Choreographing\nInteractions',
 ] as const;
 
 const SOUND_HIGHLIGHTS = [
@@ -256,6 +316,7 @@ function handleSpacePointerMove(
 
 export function HomeScreen({
   mode,
+  folderLayout,
   onOpenFolder,
   onOpenProject,
 }: HomeScreenProps) {
@@ -288,6 +349,12 @@ export function HomeScreen({
   const visibleFolders =
     mode === 'design'
       ? DESIGN_FOLDER_ORDER.map((id) =>
+          folders.find((folder) => folder.id === id),
+        ).filter((folder): folder is FolderMeta => folder !== undefined)
+      : folders;
+  const windowFolders =
+    mode === 'design'
+      ? DESIGN_WINDOW_FOLDER_ORDER.map((id) =>
           folders.find((folder) => folder.id === id),
         ).filter((folder): folder is FolderMeta => folder !== undefined)
       : folders;
@@ -326,7 +393,7 @@ export function HomeScreen({
 
     const timer = window.setInterval(() => {
       setActiveHighlightIndex((index) => (index + 1) % highlightCount);
-    }, 5000);
+    }, 3000);
 
     return () => window.clearInterval(timer);
   }, [highlightCount, isHighlightsPaused]);
@@ -401,9 +468,6 @@ export function HomeScreen({
               <span className="home__title-typed" aria-hidden="true">
                 {DESIGN_TITLE_PREFIX}
                 {activeDesignSuffix}
-                {!prefersReducedMotion && (
-                  <span className="home__title-cursor" />
-                )}
               </span>
               <span className="sr-only">
                 Designing New Ways of Being. Designing the Space inbetween.
@@ -412,7 +476,11 @@ export function HomeScreen({
             </span>
           )}
         </h1>
-        <span className="home__hero-rule" aria-hidden="true" />
+        <div className="home__designations" aria-label="Designations">
+          <span>Creative technologist</span>
+          <span>Interaction designer</span>
+          <span>Artist</span>
+        </div>
       </div>
 
       <div className="home__callouts" ref={containerRef}>
@@ -539,52 +607,124 @@ export function HomeScreen({
         </div>
       </article>
 
-      <nav
-        className="home__categories"
-        aria-label="Explore categories and mode switch"
-      >
-        <button
-          className="home__portal"
-          type="button"
-          onClick={() => onOpenFolder('sound')}
-          aria-label={`Switch to ${mode === 'design' ? 'music' : 'design'} mode`}
+      {folderLayout === 'floating' ? (
+        <nav
+          className="home__categories"
+          aria-label="Explore categories"
         >
-          <img
-            src={mode === 'design' ? designPortal : musicPortal}
-            alt=""
-          />
-        </button>
-        {visibleFolders.map((folder) => {
-          const icon =
-            mode === 'design'
-              ? DESIGN_FOLDER_ART[folder.id]
-              : MUSIC_FOLDER_ART[folder.id];
-          return (
-            <button
-              className={`home__category ${
-                icon ? 'home__category--image' : 'home__category--fallback'
-              }`}
-              key={folder.id}
-              type="button"
-              onClick={() => onOpenFolder(folder.id)}
-              aria-label={`Open ${folder.label.toLowerCase()} folder`}
+          {visibleFolders.map((folder) => {
+            const icon =
+              mode === 'design'
+                ? DESIGN_FOLDER_ART[folder.id]
+                : MUSIC_FOLDER_ART[folder.id];
+            return (
+              <button
+                className={`home__category ${
+                  icon ? 'home__category--image' : 'home__category--fallback'
+                }`}
+                key={folder.id}
+                type="button"
+                onClick={() => onOpenFolder(folder.id)}
+                aria-label={`Open ${folder.label.toLowerCase()} folder`}
+              >
+                {icon ? (
+                  <img
+                    className="home__category-image"
+                    src={icon}
+                    alt=""
+                  />
+                ) : (
+                  <>
+                    <span className="home__category-fallback-tab" />
+                    <span className="home__category-label">{folder.label}</span>
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      ) : (
+        <section
+          className="home__projects-window"
+          aria-label="Projects"
+        >
+          <header className="home__projects-window-header">
+            <span className="home__projects-window-title">PROJECTS</span>
+          </header>
+
+          <div className="home__projects-window-body">
+            <nav
+              className="home__projects-grid"
+              aria-label="Explore project categories"
             >
-              {icon ? (
-                <img
-                  className="home__category-image"
-                  src={icon}
-                  alt=""
-                />
-              ) : (
-                <>
-                  <span className="home__category-fallback-tab" />
-                  <span className="home__category-label">{folder.label}</span>
-                </>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+              {windowFolders.map((folder) => {
+                if (mode === 'sound') {
+                  const icon = MUSIC_FOLDER_ART[folder.id];
+                  return (
+                    <button
+                      className="home__projects-tile home__projects-tile--sound"
+                      key={folder.id}
+                      type="button"
+                      onClick={() => onOpenFolder(folder.id)}
+                      aria-label={`Open ${folder.label.toLowerCase()} folder`}
+                    >
+                      {icon ? (
+                        <img
+                          className="home__projects-tile-full-icon"
+                          src={icon}
+                          alt=""
+                        />
+                      ) : (
+                        <span className="home__projects-tile-caption">
+                          {folder.label}
+                        </span>
+                      )}
+                    </button>
+                  );
+                }
+
+                const glyph = WINDOW_FOLDER_GLYPHS[folder.id];
+                const caption = WINDOW_FOLDER_LABELS[folder.id] ?? folder.label;
+                const count = String(
+                  getProjectsByFolder(folder.id).length,
+                ).padStart(2, '0');
+
+                return (
+                  <button
+                    className="home__projects-tile"
+                    key={folder.id}
+                    type="button"
+                    onClick={() => onOpenFolder(folder.id)}
+                    aria-label={`Open ${caption.toLowerCase()} folder`}
+                  >
+                    <span className="home__projects-tile-folder" aria-hidden="true">
+                      <img
+                        className="home__projects-tile-shape"
+                        src={windowFolderShape}
+                        alt=""
+                      />
+                      <span className="home__projects-tile-count">{count}</span>
+                      {glyph && (
+                        <img
+                          className="home__projects-tile-glyph"
+                          src={glyph.src}
+                          alt=""
+                          style={{ width: glyph.width, height: glyph.height }}
+                        />
+                      )}
+                    </span>
+                    <span className="home__projects-tile-caption">{caption}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <footer className="home__projects-window-footer">
+            ITEMS: FILTERABLE | MODE: READ
+          </footer>
+        </section>
+      )}
 
       <section
         className="home__project-section"
